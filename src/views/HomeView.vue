@@ -1,4 +1,3 @@
-
 <script setup>
 import { computed, ref } from 'vue'
 import KartuAlat from '@/components/latihan/KartuAlat.vue'
@@ -74,15 +73,9 @@ function kembali(kode) {
       <strong>{{ totalTersedia }}</strong>
     </p>
 
-    <input
-      v-model="kataKunci"
-      class="cari"
-      placeholder="Cari alat laboratorium..."
-    />
+    <input v-model="kataKunci" class="cari" placeholder="Cari alat laboratorium..." />
 
-    <p class="ketikan">
-      Anda mengetik: "{{ kataKunci }}"
-    </p>
+    <p class="ketikan">Anda mengetik: "{{ kataKunci }}"</p>
 
     <div class="grid">
       <KartuAlat
@@ -94,9 +87,7 @@ function kembali(kode) {
       />
     </div>
 
-    <p v-if="alatTampil.length === 0">
-      Alat tidak ditemukan.
-    </p>
+    <p v-if="alatTampil.length === 0">Alat tidak ditemukan.</p>
   </main>
 </template>
 

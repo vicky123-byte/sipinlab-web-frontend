@@ -30,23 +30,12 @@ const labelKondisi = {
       {{ labelKondisi[kondisi] || 'Tidak diketahui' }}
     </span>
 
-    <p v-if="tersedia === 0" class="label-habis">
-      Stok habis
-    </p>
+    <p v-if="tersedia === 0" class="label-habis">Stok habis</p>
 
     <div class="tombol">
-      <button
-        :disabled="tersedia === 0"
-        @click="emit('pinjam', kode)"
-      >
-        Pinjam 1 unit
-      </button>
+      <button :disabled="tersedia === 0" @click="emit('pinjam', kode)">Pinjam 1 unit</button>
 
-      <button
-        class="btn-kembali"
-        :disabled="tersedia >= total"
-        @click="emit('kembali', kode)"
-      >
+      <button class="btn-kembali" :disabled="tersedia >= total" @click="emit('kembali', kode)">
         Kembalikan 1 unit
       </button>
     </div>
