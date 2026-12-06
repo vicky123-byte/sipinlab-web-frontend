@@ -1,5 +1,6 @@
-<script setup>
+﻿<script setup>
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 import AppIcon from '@/components/base/AppIcon.vue'
 import StatusBadge from '@/components/base/StatusBadge.vue'
 
@@ -11,16 +12,15 @@ defineProps({
 })
 
 const emit = defineEmits(['toggle-menu'])
+const auth = useAuthStore()
 const router = useRouter()
 
-// Data pengguna sementara
-const user = {
-  name: 'Admin Laboratorium',
-  role: 'admin',
-}
-
-function keluar() {
-  router.push({ name: 'login' })
+async function keluar() {
+  try {
+    await auth.logout()
+  } finally {
+    router.push({ name: 'login' })
+  }
 }
 </script>
 
@@ -38,12 +38,12 @@ function keluar() {
 
     <div class="user">
       <div class="user-info">
-        <strong>{{ user.name }}</strong>
-        <StatusBadge :value="user.role" />
+        <strong>{{ auth.user?.name }}</strong>
+        <StatusBadge v-if="auth.user" :value="auth.user.role" />
       </div>
 
       <div class="avatar" aria-hidden="true">
-        {{ user.name.charAt(0) }}
+        {{ auth.inisial }}
       </div>
 
       <button class="logout" title="Keluar" @click="keluar">
@@ -141,3 +141,4 @@ function keluar() {
   }
 }
 </style>
+

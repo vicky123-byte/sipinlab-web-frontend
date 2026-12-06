@@ -1,20 +1,49 @@
-
-<script setup>
-import { reactive } from 'vue'
-import { useRouter } from 'vue-router'
+﻿<script setup>
+import { reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { galatValidasi, pesanGalat } from '@/utils/errors'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import AlertMessage from '@/components/base/AlertMessage.vue'
+import AppIcon from '@/components/base/AppIcon.vue'
 import logo from '@/assets/logo.svg'
 
+const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 const form = reactive({
   email: '',
   password: '',
 })
 
-function masuk() {
-  router.push({ name: 'dashboard' })
+const errors = ref({})
+const pesan = ref(
+  route.query.sesi === 'habis'
+    ? 'Sesi Anda berakhir. Silakan masuk kembali.'
+    : '',
+)
+const loading = ref(false)
+const tampilPassword = ref(false)
+
+async function masuk() {
+  loading.value = true
+  errors.value = {}
+  pesan.value = ''
+
+  try {
+    await auth.login(form.email, form.password)
+    router.push(route.query.redirect || { name: 'dashboard' })
+  } catch (error) {
+    errors.value = galatValidasi(error)
+
+    if (!Object.keys(errors.value).length) {
+      pesan.value = pesanGalat(error)
+    }
+  } finally {
+    loading.value = false
+  }
 }
 </script>
 
@@ -39,23 +68,38 @@ function masuk() {
           Gunakan akun petugas laboratorium Anda.
         </p>
 
+        <AlertMessage :message="pesan" type="warning" />
+
         <BaseInput
           v-model="form.email"
           label="Surel"
           type="email"
           placeholder="nama@sipinlab.test"
+          :error="errors.email"
           required
         />
 
-        <BaseInput
-          v-model="form.password"
-          label="Kata sandi"
-          type="password"
-          placeholder="••••••••"
-          required
-        />
+        <div class="password-field">
+          <BaseInput
+            v-model="form.password"
+            label="Kata sandi"
+            :type="tampilPassword ? 'text' : 'password'"
+            placeholder="Masukkan kata sandi"
+            :error="errors.password"
+            required
+          />
 
-        <BaseButton type="submit" block>
+          <button
+            class="toggle-password"
+            type="button"
+            :aria-label="tampilPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+            @click="tampilPassword = !tampilPassword"
+          >
+            <AppIcon :name="tampilPassword ? 'eye-off' : 'eye'" :size="18" />
+          </button>
+        </div>
+
+        <BaseButton type="submit" :loading="loading" block>
           Masuk
         </BaseButton>
 
@@ -128,6 +172,23 @@ function masuk() {
 
 .login-card > p {
   margin: -8px 0 0;
+}
+
+.password-field {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 4px;
 }
 
 .demo {

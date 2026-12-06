@@ -1,18 +1,19 @@
-
-import { createRouter, createWebHistory } from 'vue-router'
+﻿import { createRouter, createWebHistory } from 'vue-router'
 import AppLayout from '@/layouts/AppLayout.vue'
 import LoginView from '@/views/LoginView.vue'
+import { useAuthStore } from '@/stores/auth'
 
 const routes = [
   {
     path: '/login',
     name: 'login',
     component: LoginView,
-    meta: { title: 'Masuk' },
+    meta: { title: 'Masuk', guest: true },
   },
   {
     path: '/',
-    component: AppLayout, 
+    component: AppLayout,
+    meta: { requiresAuth: true },
     children: [
       {
         path: '',
@@ -48,16 +49,20 @@ const routes = [
       {
         path: 'peminjaman',
         name: 'peminjaman',
-        component: () =>
-          import('@/views/peminjaman/PeminjamanListView.vue'),
+        component: () => import('@/views/peminjaman/PeminjamanListView.vue'),
         meta: { title: 'Peminjaman' },
       },
       {
         path: 'peminjaman/tambah',
         name: 'peminjaman-tambah',
-        component: () =>
-          import('@/views/peminjaman/PeminjamanFormView.vue'),
+        component: () => import('@/views/peminjaman/PeminjamanFormView.vue'),
         meta: { title: 'Catat Peminjaman' },
+      },
+      {
+        path: 'profil',
+        name: 'profil',
+        component: () => import('@/views/ProfilView.vue'),
+        meta: { title: 'Profil' },
       },
     ],
   },
@@ -73,6 +78,21 @@ const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   scrollBehavior: () => ({ top: 0 }),
+})
+
+router.beforeEach((to) => {
+  const auth = useAuthStore()
+
+  if (to.matched.some((route) => route.meta.requiresAuth) && !auth.isLoggedIn) {
+    return {
+      name: 'login',
+      query: { redirect: to.fullPath },
+    }
+  }
+
+  if (to.meta.guest && auth.isLoggedIn) {
+    return { name: 'dashboard' }
+  }
 })
 
 router.afterEach((to) => {

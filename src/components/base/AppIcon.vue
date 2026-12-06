@@ -1,4 +1,4 @@
-<script setup>
+﻿<script setup>
 defineProps({
   name: { type: String, required: true },
   size: { type: Number, default: 20 },
@@ -22,6 +22,8 @@ const paths = {
     'M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5.2-2.7M19 13a10 10 0 0 0-2.4-1.7M2 8.8a15 15 0 0 1 4.2-2.6M22 8.8A15 15 0 0 0 10.7 5M12 20h.01',
   download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
   undo: 'M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+  eye: 'M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
+  'eye-off': 'M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.2A11 11 0 0 1 12 5c6.4 0 10 7 10 7a15.5 15.5 0 0 1-4 4.5M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10.8 10.8 0 0 0 4-.8',
 }
 </script>
 
@@ -40,3 +42,4 @@ const paths = {
     <path :d="paths[name] || paths.box" />
   </svg>
 </template>
+

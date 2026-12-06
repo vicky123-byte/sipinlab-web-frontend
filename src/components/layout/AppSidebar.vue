@@ -1,3 +1,4 @@
+
 <script setup>
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/base/AppIcon.vue'
@@ -24,6 +25,7 @@ const menu = [
   { to: '/alat', label: 'Data Alat', icon: 'box' },
   { to: '/kategori', label: 'Kategori', icon: 'tag' },
   { to: '/peminjaman', label: 'Peminjaman', icon: 'clipboard' },
+  { to: '/profil', label: 'Profil', icon: 'user' },
 ]
 </script>
 
