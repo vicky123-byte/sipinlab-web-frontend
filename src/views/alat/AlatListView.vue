@@ -1,10 +1,12 @@
 ﻿<script setup>
 import { onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { getAlat } from '@/services/alatService'
+import { getAlat, deleteAlat } from '@/services/alatService'
 import { getKategori } from '@/services/kategoriService'
 import { pesanGalat } from '@/utils/errors'
 import { opsiKondisi } from '@/utils/format'
+import { useAuthStore } from '@/stores/auth'
+import { useToastStore } from '@/stores/toast'
 import AppIcon from '@/components/base/AppIcon.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseInput from '@/components/base/BaseInput.vue'
@@ -13,9 +15,12 @@ import StatusBadge from '@/components/base/StatusBadge.vue'
 import PaginationBar from '@/components/base/PaginationBar.vue'
 import EmptyState from '@/components/base/EmptyState.vue'
 import AlertMessage from '@/components/base/AlertMessage.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 const router = useRouter()
 const route = useRoute()
+const auth = useAuthStore()
+const toast = useToastStore()
 
 const daftarAlat = ref([])
 const meta = ref({
@@ -28,6 +33,9 @@ const meta = ref({
 const opsiKategori = ref([])
 const loading = ref(false)
 const galat = ref('')
+const targetHapus = ref(null)
+const dialogHapus = ref(false)
+const menghapus = ref(false)
 
 const filter = reactive({
   search: String(route.query.search || ''),
@@ -75,9 +83,7 @@ async function muatAlat() {
       daftarAlat.value = []
     }
   } finally {
-    if (permintaanIni === nomorPermintaan) {
-      loading.value = false
-    }
+    if (permintaanIni === nomorPermintaan) loading.value = false
   }
 }
 
@@ -113,28 +119,19 @@ function jadwalkanPencarian() {
   }, 400)
 }
 
-watch(
-  () => filter.search,
-  () => jadwalkanPencarian(),
-)
+watch(() => filter.search, jadwalkanPencarian)
 
-watch(
-  () => filter.kategori_id,
-  () => {
-    filter.page = 1
-    simpanKeURL()
-    muatAlat()
-  },
-)
+watch(() => filter.kategori_id, () => {
+  filter.page = 1
+  simpanKeURL()
+  muatAlat()
+})
 
-watch(
-  () => filter.kondisi,
-  () => {
-    filter.page = 1
-    simpanKeURL()
-    muatAlat()
-  },
-)
+watch(() => filter.kondisi, () => {
+  filter.page = 1
+  simpanKeURL()
+  muatAlat()
+})
 
 function gantiHalaman(halaman) {
   filter.page = halaman
@@ -142,14 +139,47 @@ function gantiHalaman(halaman) {
   muatAlat()
 }
 
+function bukaHapus(alat) {
+  targetHapus.value = alat
+  dialogHapus.value = true
+}
+
+function batalHapus() {
+  if (menghapus.value) return
+  dialogHapus.value = false
+  targetHapus.value = null
+}
+
+async function konfirmasiHapus() {
+  if (!targetHapus.value) return
+
+  menghapus.value = true
+
+  try {
+    const hasil = await deleteAlat(targetHapus.value.id)
+    toast.success(hasil.message || 'Alat berhasil dihapus.')
+    dialogHapus.value = false
+    targetHapus.value = null
+
+    if (daftarAlat.value.length === 1 && filter.page > 1) {
+      filter.page--
+      simpanKeURL()
+    }
+
+    await muatAlat()
+  } catch (error) {
+    toast.error(pesanGalat(error))
+  } finally {
+    menghapus.value = false
+  }
+}
+
 onMounted(() => {
   muatAlat()
   muatKategori()
 })
 
-onUnmounted(() => {
-  clearTimeout(penunda)
-})
+onUnmounted(() => clearTimeout(penunda))
 </script>
 
 <template>
@@ -202,6 +232,7 @@ onUnmounted(() => {
               <th>Lokasi</th>
               <th class="text-right">Tersedia</th>
               <th>Kondisi</th>
+              <th>Aksi</th>
             </tr>
           </thead>
 
@@ -215,16 +246,43 @@ onUnmounted(() => {
               <td>{{ alat.kategori?.nama || '–' }}</td>
               <td>{{ alat.lokasi || '–' }}</td>
               <td class="text-right">
-                <strong
-                  :class="{
-                    'stok-habis': Number(alat.jumlah_tersedia) === 0,
-                  }"
-                >
+                <strong :class="{ 'stok-habis': Number(alat.jumlah_tersedia) === 0 }">
                   {{ alat.jumlah_tersedia }}
                 </strong>
                 <span class="text-muted"> / {{ alat.jumlah_total }}</span>
               </td>
               <td><StatusBadge :value="alat.kondisi" /></td>
+              <td>
+                <div class="aksi">
+                  <BaseButton
+                    variant="ghost"
+                    size="sm"
+                    title="Detail"
+                    @click="router.push(`/alat/${alat.id}`)"
+                  >
+                    <AppIcon name="search" :size="16" />
+                  </BaseButton>
+
+                  <BaseButton
+                    variant="ghost"
+                    size="sm"
+                    title="Ubah"
+                    @click="router.push(`/alat/${alat.id}/ubah`)"
+                  >
+                    <AppIcon name="edit" :size="16" />
+                  </BaseButton>
+
+                  <BaseButton
+                    v-if="auth.isAdmin"
+                    variant="danger"
+                    size="sm"
+                    title="Hapus"
+                    @click="bukaHapus(alat)"
+                  >
+                    <AppIcon name="trash" :size="16" />
+                  </BaseButton>
+                </div>
+              </td>
             </tr>
           </tbody>
         </table>
@@ -235,11 +293,18 @@ onUnmounted(() => {
         message="Coba ubah kata kunci atau filter pencarian."
       />
 
-      <PaginationBar
-        :meta="meta"
-        @change="gantiHalaman"
-      />
+      <PaginationBar :meta="meta" @change="gantiHalaman" />
     </section>
+
+    <ConfirmDialog
+      :show="dialogHapus"
+      title="Hapus alat?"
+      :message="`Apakah Anda yakin ingin menghapus ${targetHapus?.nama || 'alat ini'}? Tindakan ini tidak dapat dibatalkan.`"
+      confirm-text="Ya, hapus"
+      :loading="menghapus"
+      @confirm="konfirmasiHapus"
+      @cancel="batalHapus"
+    />
   </div>
 </template>
 
@@ -265,6 +330,11 @@ code {
 }
 .stok-habis {
   color: var(--color-danger);
+}
+.aksi {
+  display: flex;
+  align-items: center;
+  gap: 4px;
 }
 @media (max-width: 760px) {
   .toolbar {

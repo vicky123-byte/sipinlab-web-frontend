@@ -41,6 +41,13 @@ const routes = [
         meta: { title: 'Ubah Alat' },
       },
       {
+        path: 'alat/:id',
+        name: 'alat-detail',
+        component: () => import('@/views/alat/AlatDetailView.vue'),
+        props: true,
+        meta: { title: 'Detail Alat' },
+      },
+      {
         path: 'kategori',
         name: 'kategori',
         component: () => import('@/views/KategoriView.vue'),
