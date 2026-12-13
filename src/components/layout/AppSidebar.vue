@@ -1,4 +1,4 @@
-
+﻿
 <script setup>
 import { RouterLink, useRoute } from 'vue-router'
 import AppIcon from '@/components/base/AppIcon.vue'
@@ -53,7 +53,7 @@ const menu = [
       </RouterLink>
     </nav>
 
-    <p class="versi">Versi 1.0.0</p>
+    <p class="versi">Versi 1.0.2</p>
   </aside>
 </template>
 
@@ -131,3 +131,5 @@ nav {
   }
 }
 </style>
+
+
